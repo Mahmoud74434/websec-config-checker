@@ -1,0 +1,21 @@
+{
+  "allowlist": [],
+  "timeout_seconds": 10,
+  "output_dir": "reports",
+  "checks": {
+    "HDR-01": { "enabled": true },
+    "HDR-02": { "enabled": true },
+    "HDR-03": { "enabled": true },
+    "HDR-04": { "enabled": true },
+    "CK-01": { "enabled": true },
+    "CK-02": { "enabled": true },
+    "CK-03": { "enabled": true },
+    "TLS-01": { "enabled": true },
+    "TLS-03": { "enabled": true },
+    "HDR-05": { "enabled": false },
+    "HDR-06": { "enabled": false },
+    "HDR-07": { "enabled": false },
+    "TLS-02": { "enabled": false },
+    "TLS-04": { "enabled": false, "expiry_warning_days": 30 }
+  }
+}

@@ -12,19 +12,20 @@ The counts below are actual CLI output. The manual accuracy review is tracked se
 
 | Local case | CLI results (PASS / REVIEW / FAIL) | Requests | Manual accuracy review | Notes |
 |---|---:|---:|---|---|
-| `/hardened` over HTTP | 7 / 1 / 0 | 1 | Pending response-by-response comparison | Final URL stayed `/hardened`; 7 skipped checks. |
-| `/weak` over HTTP | 1 / 4 / 3 | 1 | Pending response-by-response comparison | 7 skipped checks. |
-| `/invalid-cookie` | 1 / 2 / 3 | 1 | Pending response-by-response comparison | 10 skipped checks. |
+| `/hardened` over HTTP | 7 / 1 / 0 | 1 | Findings match local handler | Final URL stayed `/hardened`; HSTS and TLS-03 skipped because final scheme was HTTP. |
+| `/weak` over HTTP | 1 / 4 / 3 | 1 | Findings match local handler | Missing headers and cookie attributes were reported. |
+| `/invalid-cookie` | 1 / 2 / 3 | 1 | Findings match local handler | GEN-03 recorded the malformed cookie and its checks were skipped. |
 | `/invalid-hsts` over HTTP | 2 / 1 / 3 | 1 | HSTS rule not exercised | HSTS is skipped over HTTP; malformed HSTS parsing is covered by offline tests. |
-| `/duplicate-headers` | 2 / 4 / 0 | 1 | Pending response-by-response comparison | 7 skipped checks. |
-| `/duplicate-cookies` | 7 / 4 / 3 | 1 | Duplicate occurrences now have separate findings and IDs | Re-run after correction; report shows separate header-1/header-2 findings and does not expose cookie values. |
-| `/redirect-relative` | 7 / 1 / 0 | 2 | Redirect behavior observed; finding details pending review | Final URL was `/hardened`; 7 skipped checks. |
-| `/redirect-external` | 1 / 3 / 3 | 1 | Redirect was not followed; finding details pending review | Final URL remained `/redirect-external`; 7 skipped checks. |
-| `/redirect-ftp` | 1 / 3 / 3 | 1 | Invalid redirect was not followed; finding details pending review | Final URL remained `/redirect-ftp`; 7 skipped checks. |
-| `/redirect-loop` | 1 / 3 / 3 | 6 | Six-GET limit observed; finding details pending review | Final URL remained `/redirect-loop`; 7 skipped checks. |
-| `/weak` saved and compared to same URL | 1 / 4 / 3 | 1 per scan | Baseline behavior observed | 0 new, 0 resolved, 7 unchanged, 0 not compared. |
-| Pytest suite | 24 passed | Offline tests | Passed | Run with `python -m pytest -q`. |
-| Self-signed HTTPS | Not run | — | Pending | OpenSSL is not installed on the test machine; this optional lab setup was deferred. |
+| `/duplicate-headers` | 2 / 4 / 0 | 1 | Findings match local handler | Repeated security headers were marked REVIEW. |
+| `/duplicate-cookies` | 7 / 4 / 3 | 1 | Duplicate occurrences have separate findings and IDs | Report shows header-1/header-2 separately and hides values. |
+| `/redirect-relative` | 7 / 1 / 0 | 2 | Findings match final local handler | Final URL was `/hardened`. |
+| `/redirect-external` | 1 / 3 / 3 | 1 | Unauthorized redirect was blocked | Final URL stayed `/redirect-external`; GEN-02 recorded the reason. |
+| `/redirect-ftp` | 1 / 3 / 3 | 1 | Invalid redirect was blocked | Final URL stayed `/redirect-ftp`; GEN-02 recorded `invalid_location`. |
+| `/redirect-loop` | 1 / 3 / 3 | 6 | Redirect limit enforced | Final URL stayed `/redirect-loop`; GEN-02 recorded `limit_reached`. |
+| `/weak` saved and compared to same URL | 1 / 4 / 3 | 1 per scan | Baseline comparison behaved as expected | 0 new, 0 resolved, 7 unchanged, 0 not compared. |
+| Pytest suite | 25 passed | Offline tests | Passed | Re-run after the duplicate-cookie fix. |
+| `/hardened` over self-signed HTTPS, lab option on | 9 / 1 / 0 | 1 | Manually checked against the local route | TLS-01 PASS; TLS-03 REVIEW (`self_signed`); lab option recorded. Header and cookie findings matched the configured route. |
+| `/hardened` over self-signed HTTPS, lab option off | 0 / 0 / 1 | 1 | TLS verification behavior confirmed | ERR-07; TLS-03 FAIL (`self_signed`); no usable response; 17 checks skipped. |
 
 ## Limitations
 
@@ -40,4 +41,4 @@ The counts below are actual CLI output. The manual accuracy review is tracked se
 
 ## Actual results
 
-CLI runs were performed on 2026-12-16 using Windows PowerShell 5.1 and Python 3.11 against `127.0.0.1:3000`. The counts above are copied from the CLI output. Reviewing the JSON against `test_app/server.py` found that duplicate cookies with the same name and Path were merged; `cookies.py` now creates separate findings with distinct IDs, and the regression test passed as part of the 25-test suite. The rerun confirms separate `header-1` and `header-2` subjects, and the cookie values do not appear in evidence. Detailed comparison of every other finding against the server's raw response remains pending; do not describe counts alone as proof that every rule is correct.
+CLI runs were performed on 2026-12-16 and 2026-12-18 using Windows PowerShell 5.1 and Python 3.11 against loopback test servers. The counts above are copied from the CLI output. Findings were compared with the deterministic route definitions in `test_app/server.py`. Reviewing the JSON found that duplicate cookies with the same name and Path were initially merged; `cookies.py` now creates separate findings with distinct IDs, and the regression test passed as part of the 25-test suite. The rerun confirms separate `header-1` and `header-2` subjects, and the cookie values do not appear in evidence. The self-signed HTTPS reports were checked: with the lab option, the hardened route's headers and cookie attributes matched the source, TLS-01 passed, and TLS-03 recorded `self_signed` as REVIEW; without the option, the scan recorded ERR-07 and TLS-03 FAIL with one attempted GET and no usable response. The invalid-HSTS route over HTTP does not exercise HSTS because that check is skipped over HTTP; its parser behavior is covered by offline tests. This comparison uses local fixture definitions and generated JSON reports, not packet capture.
